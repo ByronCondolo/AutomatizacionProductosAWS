@@ -1,0 +1,53 @@
+#!/bin/bash
+set -ex
+
+dnf install -y git httpd java-21-amazon-corretto-headless
+
+# 1. Descargar el proyecto
+git clone --depth 1 ${repo_url} /opt/repo
+test -f /opt/repo/release/api.jar
+test -f /opt/repo/front/dist/index.html
+
+# 2. Front: lo sirve Apache
+cp -r /opt/repo/front/dist/. /var/www/html/
+
+# 3. Apache reenvia la API a Java (el health check tambien)
+cat > /etc/httpd/conf.d/productos.conf <<'CONF'
+ProxyPreserveHost On
+ProxyPass        /productos http://127.0.0.1:8080/productos
+ProxyPassReverse /productos http://127.0.0.1:8080/productos
+ProxyPass        /q/health  http://127.0.0.1:8080/q/health
+CONF
+
+# 4. API con su .env
+mkdir -p /opt/api
+cp /opt/repo/release/api.jar /opt/api/app.jar
+
+cat > /opt/api/app.env <<'ENV'
+DB_HOST=${db_host}
+DB_PORT=${db_port}
+DB_NAME=${db_nombre}
+DB_USER=${db_usuario}
+DB_PASSWORD=${db_password}
+ENV
+chmod 600 /opt/api/app.env
+
+cat > /etc/systemd/system/productos.service <<'UNIT'
+[Unit]
+Description=API de productos
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ec2-user
+EnvironmentFile=/opt/api/app.env
+ExecStart=/usr/bin/java -Xmx384m -jar /opt/api/app.jar
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now productos httpd

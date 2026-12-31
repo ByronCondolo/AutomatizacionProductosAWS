@@ -1,0 +1,10 @@
+target/
+node_modules/
+.env
+*.pem
+.terraform/
+*.tfstate*
+.mvn
+mvnw
+mvnw.cmd
+
