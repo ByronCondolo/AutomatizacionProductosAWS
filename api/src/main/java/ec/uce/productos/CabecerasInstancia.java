@@ -11,8 +11,8 @@ public class CabecerasInstancia {
         Instancia instancia = Instancia.actual();
         filtros.register(contexto -> {
             contexto.response()
-                    .putHeader("Hostname de la Instancia", instancia.hostname())
-                    .putHeader("IP de la Instancia", instancia.ip());
+                    .putHeader("Hostname-de-la-Instancia", instancia.hostname())
+                    .putHeader("IP-de-la-Instancia", instancia.ip());
             contexto.next();
         }, 100);
     }
